@@ -18,10 +18,12 @@ class MainActivity : Activity() {
     private val zona: ZoneId = ZoneId.of("Europe/Madrid")
     private val loc: Locale = Locale.forLanguageTag("ca-ES")
 
+    private var ahir: List<Hora>? = null
     private var avui: List<Hora>? = null
     private var dema: List<Hora>? = null
     private var diaAvui: LocalDate? = null
-    private var mostraDema = false
+    /** -1 = ahir, 0 = hui, 1 = demà */
+    private var vista = 0
     private var carregant = false
 
     private lateinit var subtitol: TextView
@@ -29,6 +31,10 @@ class MainActivity : Activity() {
     private lateinit var araPreu: TextView
     private lateinit var araNivell: TextView
     private lateinit var araDetall: TextView
+    private lateinit var barat: TextView
+    private lateinit var baratQuan: TextView
+    private lateinit var baratDetall: TextView
+    private lateinit var botoAhir: TextView
     private lateinit var botoAvui: TextView
     private lateinit var botoDema: TextView
     private lateinit var seleccio: TextView
@@ -53,6 +59,10 @@ class MainActivity : Activity() {
         araPreu = findViewById(R.id.araPreu)
         araNivell = findViewById(R.id.araNivell)
         araDetall = findViewById(R.id.araDetall)
+        barat = findViewById(R.id.barat)
+        baratQuan = findViewById(R.id.baratQuan)
+        baratDetall = findViewById(R.id.baratDetall)
+        botoAhir = findViewById(R.id.botoAhir)
         botoAvui = findViewById(R.id.botoAvui)
         botoDema = findViewById(R.id.botoDema)
         seleccio = findViewById(R.id.seleccio)
@@ -68,10 +78,9 @@ class MainActivity : Activity() {
         llista = findViewById(R.id.llista)
         estat = findViewById(R.id.estat)
 
-        botoAvui.setOnClickListener { mostraDema = false; pinta() }
-        botoDema.setOnClickListener {
-            if (dema != null) { mostraDema = true; pinta() }
-        }
+        botoAhir.setOnClickListener { if (ahir != null) { vista = -1; pinta() } }
+        botoAvui.setOnClickListener { vista = 0; pinta() }
+        botoDema.setOnClickListener { if (dema != null) { vista = 1; pinta() } }
         findViewById<View>(R.id.refresca).setOnClickListener { carrega(true) }
         grafic.enSeleccionar = { i -> mostraSeleccio(i) }
     }
@@ -89,6 +98,7 @@ class MainActivity : Activity() {
         estat.text = "Carregant preus…"
         val hui = ara().toLocalDate()
         Thread {
+            val y = Dades.obte(this, hui.minusDays(1), forca)
             val a = Dades.obte(this, hui, forca)
             // Els preus de demà es publiquen cap a les 20:15; abans no cal insistir
             val d = Dades.obte(this, hui.plusDays(1), forca)
@@ -96,9 +106,10 @@ class MainActivity : Activity() {
                 carregant = false
                 if (!isFinishing) {
                     diaAvui = hui
+                    ahir = y
                     avui = a
                     dema = d
-                    if (d == null) mostraDema = false
+                    if ((vista == 1 && d == null) || (vista == -1 && y == null)) vista = 0
                     pinta()
                 }
             }
@@ -124,14 +135,10 @@ class MainActivity : Activity() {
         val fmt = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", loc)
 
         // Pestanyes
-        val tinta = getColor(R.color.tinta)
-        val tintaOn = getColor(R.color.accent_text)
-        botoAvui.setBackgroundResource(if (!mostraDema) R.drawable.bg_pill_on else R.drawable.bg_pill_off)
-        botoAvui.setTextColor(if (!mostraDema) tintaOn else tinta)
-        botoDema.setBackgroundResource(if (mostraDema) R.drawable.bg_pill_on else R.drawable.bg_pill_off)
-        botoDema.setTextColor(if (mostraDema) tintaOn else tinta)
-        botoDema.alpha = if (dema != null) 1f else 0.45f
-        botoDema.text = if (dema != null) "Demà" else "Demà (a les 20:15)"
+        pestanya(botoAhir, vista == -1, ahir != null)
+        pestanya(botoAvui, vista == 0, true)
+        pestanya(botoDema, vista == 1, dema != null)
+        botoDema.text = if (dema != null) "Demà" else "Demà · 20:15"
 
         // Preu d'ara (sempre del dia d'avui)
         val a = avui
@@ -155,19 +162,22 @@ class MainActivity : Activity() {
                 if (i + 1 < a.size) {
                     araDetall.append("\nA les ${a[i + 1].etiqueta}:00 → ${preu(a[i + 1].preu)} €/kWh")
                 }
+                pintaBarat(a, i)
             }
-            estat.text = "Font: Red Eléctrica (REE) · terme d'energia del PVPC 2.0TD (península), sense impostos"
+            estat.text = "Font: Red Eléctrica (REE) · terme d'energia del PVPC 2.0TD (península), sense impostos. «Barat» = el terç d'hores més barates de cada dia."
         } else {
             araEtiqueta.text = "Ara"
             araPreu.text = "—"
             araNivell.visibility = View.GONE
             araDetall.text = ""
+            baratQuan.text = "—"
+            baratDetall.text = ""
             estat.text = "No s'han pogut carregar els preus. Comprova la connexió i toca ↻"
         }
 
         // Dia que es mostra
-        val dades = if (mostraDema) dema else avui
-        val dia = if (mostraDema) hui.plusDays(1) else hui
+        val dades = when (vista) { -1 -> ahir; 1 -> dema; else -> avui }
+        val dia = hui.plusDays(vista.toLong())
         subtitol.text = dia.format(fmt).replaceFirstChar { it.uppercase(loc) }
         llista.removeAllViews()
         if (dades == null || dades.isEmpty()) {
@@ -176,7 +186,7 @@ class MainActivity : Activity() {
         }
 
         val ll = Dades.llindars(dades)
-        val actual = if (mostraDema) -1 else indexActual(dades)
+        val actual = if (vista != 0) -1 else indexActual(dades)
         grafic.color = { h -> colorNivell(Dades.nivell(h.preu, ll)) }
         grafic.hores = dades
         grafic.actual = actual
@@ -193,7 +203,11 @@ class MainActivity : Activity() {
         // Millor franja de 3 hores (per a hui, només les que encara no han passat)
         val des = if (actual >= 0) actual else 0
         val f = Dades.millorFranja(dades, des, 3)
-        franjaTitol.text = if (mostraDema) "Millor franja de 3 hores demà" else "Millor franja de 3 hores (d'ací en avant)"
+        franjaTitol.text = when (vista) {
+            -1 -> "Millor franja de 3 hores d'ahir"
+            1 -> "Millor franja de 3 hores demà"
+            else -> "Millor franja de 3 hores (d'ací en avant)"
+        }
         if (f >= 0) {
             val mitjaF = (f until f + 3).map { dades[it].preu }.average()
             franja.text = String.format(loc, "%02d:00 – %02d:00", dades[f].hora, (dades[f + 2].hora + 1) % 24)
@@ -208,8 +222,70 @@ class MainActivity : Activity() {
         dades.forEachIndexed { i, h -> llista.addView(fila(h, i == actual, maxim, ll)) }
     }
 
+    private fun pestanya(t: TextView, activa: Boolean, disponible: Boolean) {
+        t.setBackgroundResource(if (activa) R.drawable.bg_pill_on else R.drawable.bg_pill_off)
+        t.setTextColor(getColor(if (activa) R.color.accent_text else R.color.tinta))
+        t.alpha = if (disponible) 1f else 0.45f
+    }
+
+    /** Últim índex del tram barat (seguit) que comença a [k]. */
+    private fun fiTram(h: List<Hora>, k: Int, ll: Pair<Double, Double>): Int {
+        var j = k
+        while (j + 1 < h.size && Dades.nivell(h[j + 1].preu, ll) == 0) j++
+        return j
+    }
+
+    private fun falta(minuts: Int): String {
+        val h = minuts / 60
+        val m = minuts % 60
+        return when {
+            h == 0 -> "d'ací a $m min"
+            m == 0 -> "d'ací a $h h"
+            else -> "d'ací a $h h $m min"
+        }
+    }
+
+    /** Diu si ara és barat i, si no, quan comença el pròxim tram barat (hui o demà). */
+    private fun pintaBarat(a: List<Hora>, i: Int) {
+        val ll = Dades.llindars(a)
+        val minut = ara().minute
+        if (Dades.nivell(a[i].preu, ll) == 0) {
+            val j = fiTram(a, i, ll)
+            val mitja = (i..j).map { a[it].preu }.average()
+            barat.text = "Ara mateix estàs en un tram barat"
+            baratQuan.text = String.format(loc, "Fins a les %02d:00", (a[j].hora + 1) % 24)
+            baratDetall.text = "Mitjana del tram: ${preu(mitja)} €/kWh"
+            return
+        }
+        barat.text = "Pròxim tram barat"
+        val k = (i + 1 until a.size).firstOrNull { Dades.nivell(a[it].preu, ll) == 0 }
+        if (k != null) {
+            val j = fiTram(a, k, ll)
+            val mitja = (k..j).map { a[it].preu }.average()
+            baratQuan.text = String.format(loc, "Hui a les %02d:00", a[k].hora)
+            baratDetall.text = String.format(loc, "Fins a les %02d:00 · ", (a[j].hora + 1) % 24) +
+                "mitjana ${preu(mitja)} €/kWh · ${falta((k - i) * 60 - minut)}"
+            return
+        }
+        val d = dema
+        if (d != null) {
+            val lld = Dades.llindars(d)
+            val k2 = d.indices.firstOrNull { Dades.nivell(d[it].preu, lld) == 0 }
+            if (k2 != null) {
+                val j = fiTram(d, k2, lld)
+                val mitja = (k2..j).map { d[it].preu }.average()
+                baratQuan.text = String.format(loc, "Demà a les %02d:00", d[k2].hora)
+                baratDetall.text = String.format(loc, "Fins a les %02d:00 · ", (d[j].hora + 1) % 24) +
+                    "mitjana ${preu(mitja)} €/kWh · ${falta((a.size - i + k2) * 60 - minut)}"
+                return
+            }
+        }
+        baratQuan.text = "Hui ja no en queden"
+        baratDetall.text = "Els preus de demà es publiquen cap a les 20:15"
+    }
+
     private fun mostraSeleccio(i: Int) {
-        val dades = (if (mostraDema) dema else avui) ?: return
+        val dades = (when (vista) { -1 -> ahir; 1 -> dema; else -> avui }) ?: return
         if (i !in dades.indices) return
         val h = dades[i]
         val niv = Dades.nivell(h.preu, Dades.llindars(dades))

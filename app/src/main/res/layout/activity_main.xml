@@ -112,6 +112,38 @@
                 android:text=""
                 android:textColor="@color/tinta2"
                 android:textSize="14sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="@color/linia" />
+
+            <TextView
+                android:id="@+id/barat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pròxim tram barat"
+                android:textColor="@color/tinta2"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/baratQuan"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="—"
+                android:textColor="@color/verd"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/baratDetall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="@color/tinta2"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <!-- Selector de dia -->
@@ -122,10 +154,22 @@
             android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/botoAhir"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Ahir"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/botoAvui"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="Hui"
@@ -136,7 +180,7 @@
                 android:id="@+id/botoDema"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:text="Demà"
