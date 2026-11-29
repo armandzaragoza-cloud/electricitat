@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fons">#0E1317</color>
+    <color name="card">#192127</color>
+    <color name="tinta">#EEF2F4</color>
+    <color name="tinta2">#9AA6AE</color>
+    <color name="linia">#28323A</color>
+    <color name="accent">#6E9BFF</color>
+    <color name="accent_text">#0E1317</color>
+    <color name="verd">#3CC77A</color>
+    <color name="groc">#F2B926</color>
+    <color name="roig">#F0605A</color>
+</resources>

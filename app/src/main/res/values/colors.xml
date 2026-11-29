@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fons">#F3F5F1</color>
+    <color name="card">#FFFFFF</color>
+    <color name="tinta">#15212B</color>
+    <color name="tinta2">#5E6A72</color>
+    <color name="linia">#E2E6E3</color>
+    <color name="accent">#1E5EFF</color>
+    <color name="accent_text">#FFFFFF</color>
+    <color name="verd">#1E9B53</color>
+    <color name="groc">#E09E00</color>
+    <color name="roig">#D63F38</color>
+    <color name="icona_fons">#15212B</color>
+    <color name="icona_llamp">#FFC21A</color>
+</resources>
