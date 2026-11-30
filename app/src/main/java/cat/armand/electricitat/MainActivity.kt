@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        vista = savedInstanceState?.getInt("vista", 0) ?: 0
 
         subtitol = findViewById(R.id.subtitol)
         araEtiqueta = findViewById(R.id.araEtiqueta)
@@ -83,6 +84,11 @@ class MainActivity : Activity() {
         botoDema.setOnClickListener { if (dema != null) { vista = 1; pinta() } }
         findViewById<View>(R.id.refresca).setOnClickListener { carrega(true) }
         grafic.enSeleccionar = { i -> mostraSeleccio(i) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("vista", vista)
     }
 
     override fun onResume() {
